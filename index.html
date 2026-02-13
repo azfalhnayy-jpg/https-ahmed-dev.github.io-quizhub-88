@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>QuizHub – لعبة الأسئلة</title>
+<meta name="description" content="لعبة أسئلة عربية مع نقاط وترتيب لاعبين">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{box-sizing:border-box;font-family:Arial}
+body{
+ margin:0;
+ background:linear-gradient(135deg,#667eea,#764ba2);
+ height:100vh;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ direction:rtl;
+}
+.app{
+ background:#fff;
+ width:100%;
+ max-width:420px;
+ padding:20px;
+ border-radius:20px;
+ box-shadow:0 20px 40px rgba(0,0,0,.3);
+ text-align:center;
+}
+h2{margin-top:0}
+input,select,button{
+ width:100%;
+ padding:12px;
+ margin-top:10px;
+ border-radius:12px;
+ border:1px solid #ddd;
+ font-size:15px;
+}
+button{
+ background:#5a3df0;
+ color:#fff;
+ border:none;
+ cursor:pointer;
+}
+.stats{
+ display:flex;
+ justify-content:space-between;
+ margin:10px 0;
+}
+.timer{color:red;font-weight:bold}
+.result{margin-top:10px;font-weight:bold}
+.board{
+ text-align:right;
+ margin-top:15px;
+ font-size:14px;
+}
+.board div{
+ background:#f3f4f6;
+ padding:6px;
+ border-radius:8px;
+ margin-top:5px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- تسجيل الدخول -->
+<div class="app" id="login">
+  <h2>🎮 QuizHub</h2>
+  <input id="name" placeholder="اسم اللاعب">
+  <select id="cat">
+    <option value="all">كل التصنيفات</option>
+    <option value="general">عامة</option>
+    <option value="religion">دينية</option>
+    <option value="fun">ترفيهية</option>
+  </select>
+  <button onclick="start()">ابدأ اللعب</button>
+</div>
+
+<!-- اللعبة -->
+<div class="app" id="game" style="display:none">
+  <div class="stats">
+    <div>🏆 <span id="score">0</span></div>
+    <div class="timer">⏱️ <span id="time">15</span></div>
+  </div>
+  <div id="q">السؤال</div>
+  <input id="ans" placeholder="اكتب إجابتك">
+  <button onclick="check()">تحقق</button>
+  <div class="result" id="res"></div>
+
+  <div class="board" id="board">
+    <h4>📊 ترتيب اللاعبين</h4>
+  </div>
+</div>
+
+<script>
+const questions=[
+ {q:"كم عدد قارات العالم؟",a:"7",c:"general"},
+ {q:"ما عاصمة السعودية؟",a:"الرياض",c:"general"},
+ {q:"كم عدد الصلوات المفروضة؟",a:"5",c:"religion"},
+ {q:"في أي شهر نصوم رمضان؟",a:"رمضان",c:"religion"},
+ {q:"ما الكوكب الأحمر؟",a:"المريخ",c:"fun"},
+ {q:"كم عدد ألوان قوس قزح؟",a:"7",c:"fun"}
+];
+
+let player,cat,current,score=0,time,timer;
+
+function start(){
+ player=document.getElementById("name").value;
+ if(!player) return alert("اكتب اسمك");
+ cat=document.getElementById("cat").value;
+ document.getElementById("login").style.display="none";
+ document.getElementById("game").style.display="block";
+ loadScore();
+ nextQ();
+ showBoard();
+}
+
+function nextQ(){
+ clearInterval(timer);
+ time=15;
+ document.getElementById("time").innerText=time;
+ const pool=cat==="all"?questions:questions.filter(q=>q.c===cat);
+ current=pool[Math.floor(Math.random()*pool.length)];
+ document.getElementById("q").innerText="❓ "+current.q;
+ document.getElementById("ans").value="";
+ document.getElementById("res").innerText="";
+ timer=setInterval(()=>{
+  time--;
+  document.getElementById("time").innerText=time;
+  if(time===0){
+    clearInterval(timer);
+    document.getElementById("res").innerText="⏱️ انتهى الوقت!";
+    setTimeout(nextQ,1200);
+  }
+ },1000);
+}
+
+function check(){
+ const user=document.getElementById("ans").value.trim();
+ if(!user) return;
+ if(user==current.a){
+  score++;
+  document.getElementById("res").innerText="✅ إجابة صحيحة";
+ }else{
+  document.getElementById("res").innerText="❌ خطأ! الجواب: "+current.a;
+ }
+ document.getElementById("score").innerText=score;
+ saveScore();
+ showBoard();
+ setTimeout(nextQ,1200);
+}
+
+function saveScore(){
+ let board=JSON.parse(localStorage.getItem("board"))||{};
+ board[player]=Math.max(board[player]||0,score);
+ localStorage.setItem("board",JSON.stringify(board));
+}
+
+function loadScore(){
+ let board=JSON.parse(localStorage.getItem("board"))||{};
+ score=board[player]||0;
+ document.getElementById("score").innerText=score;
+}
+
+function showBoard(){
+ let board=JSON.parse(localStorage.getItem("board"))||{};
+ let sorted=Object.entries(board).sort((a,b)=>b[1]-a[1]);
+ let html="";
+ sorted.forEach(([name,sc],i)=>{
+  html+=`<div>${i+1}️⃣ ${name} — ${sc}</div>`;
+ });
+ document.getElementById("board").innerHTML="<h4>📊 ترتيب اللاعبين</h4>"+html;
+}
+</script>
+
+</body>
+</html>
